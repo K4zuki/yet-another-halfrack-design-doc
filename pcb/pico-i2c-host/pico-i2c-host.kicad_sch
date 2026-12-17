@@ -4944,6 +4944,17 @@
 		)
 		(uuid "1a6733f0-06bb-41b5-9205-798c80e133fd")
 	)
+	(text "I2C BUS RESET"
+		(exclude_from_sim no)
+		(at 297.18 96.52 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "223d94eb-8e8b-4452-843d-1cd5725386ce")
+	)
 	(text "GPIO5 PWM5"
 		(exclude_from_sim no)
 		(at 71.12 71.12 0)
@@ -5163,6 +5174,17 @@
 			(justify right bottom)
 		)
 		(uuid "864eb87b-904d-4b78-9c1d-5764c92bf955")
+	)
+	(text "I2C BUS RESET"
+		(exclude_from_sim no)
+		(at 137.16 91.44 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "874e0a62-7053-43c5-94da-039e4842d238")
 	)
 	(text "GPIO22 PWM22"
 		(exclude_from_sim no)
@@ -6402,6 +6424,16 @@
 	)
 	(wire
 		(pts
+			(xy 127 91.44) (xy 160.02 91.44)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3d4db159-5e2c-4c06-a890-008a020f3343")
+	)
+	(wire
+		(pts
 			(xy 53.34 170.18) (xy 63.5 170.18)
 		)
 		(stroke
@@ -7152,6 +7184,16 @@
 	)
 	(wire
 		(pts
+			(xy 160.02 81.28) (xy 160.02 83.82)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7f7e8078-bbf7-414c-90ba-b725d27a4c49")
+	)
+	(wire
+		(pts
 			(xy 276.86 215.9) (xy 294.64 215.9)
 		)
 		(stroke
@@ -7432,16 +7474,6 @@
 	)
 	(wire
 		(pts
-			(xy 127 91.44) (xy 139.7 91.44)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "a242e5bb-7f74-4e42-9c10-b29b02412b27")
-	)
-	(wire
-		(pts
 			(xy 30.48 165.1) (xy 30.48 167.64)
 		)
 		(stroke
@@ -7599,16 +7631,6 @@
 			(type default)
 		)
 		(uuid "b67e0117-b460-4fff-9bb7-a9c50614527c")
-	)
-	(wire
-		(pts
-			(xy 144.78 91.44) (xy 149.86 91.44)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "b6d07e9a-ca74-48c5-9784-107a8624c43b")
 	)
 	(wire
 		(pts
@@ -8059,6 +8081,16 @@
 			(type default)
 		)
 		(uuid "e00b0456-04d7-4cb4-a4f8-d3930fc9acf1")
+	)
+	(wire
+		(pts
+			(xy 160.02 88.9) (xy 160.02 91.44)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e1071aa2-ed8d-4d8e-86c3-9a4f59610657")
 	)
 	(wire
 		(pts
@@ -17972,34 +18004,34 @@
 			)
 		)
 		(pin "7"
-			(uuid "a9b9ba49-9b31-4a37-b5ff-8655972e5b76")
+			(uuid "a9b9ba49-9b31-4a37-b5ff-8655972e5b77")
 		)
 		(pin "5"
-			(uuid "f786af7b-1423-4ecf-bdd6-ce9cd8f56d15")
+			(uuid "f786af7b-1423-4ecf-bdd6-ce9cd8f56d16")
 		)
 		(pin "3"
-			(uuid "a232f540-d61a-40a2-8ef2-809a3b13769b")
+			(uuid "a232f540-d61a-40a2-8ef2-809a3b13769c")
 		)
 		(pin "1"
-			(uuid "3c77569f-7abb-4fe0-a15b-bd058794afca")
+			(uuid "3c77569f-7abb-4fe0-a15b-bd058794afcb")
 		)
 		(pin "10"
-			(uuid "1d47b732-c888-4a42-8d48-66daadd8b773")
+			(uuid "1d47b732-c888-4a42-8d48-66daadd8b774")
 		)
 		(pin "2"
-			(uuid "554a71e5-5e80-4431-9c39-dd47c7d4db7d")
+			(uuid "554a71e5-5e80-4431-9c39-dd47c7d4db7e")
 		)
 		(pin "8"
-			(uuid "d03f8821-f6bd-48bf-92ec-4119f21e62a1")
+			(uuid "d03f8821-f6bd-48bf-92ec-4119f21e62a2")
 		)
 		(pin "6"
-			(uuid "dee0cf15-66a3-4003-bad3-5d435e2b1b13")
+			(uuid "dee0cf15-66a3-4003-bad3-5d435e2b1b14")
 		)
 		(pin "9"
-			(uuid "35a31372-b3c1-477b-986b-bfae01f00361")
+			(uuid "35a31372-b3c1-477b-986b-bfae01f00362")
 		)
 		(pin "4"
-			(uuid "48d4d3f0-df29-4fef-8f89-4d4a238d5886")
+			(uuid "48d4d3f0-df29-4fef-8f89-4d4a238d5887")
 		)
 		(instances
 			(project "pico-i2c-host"
@@ -21961,7 +21993,7 @@
 	)
 	(symbol
 		(lib_id "Device:R_Small")
-		(at 142.24 91.44 90)
+		(at 160.02 86.36 0)
 		(mirror x)
 		(unit 1)
 		(body_style 1)
@@ -21972,7 +22004,7 @@
 		(dnp no)
 		(uuid "f7febee6-e37d-443b-a443-62c88e59f5e6")
 		(property "Reference" "R25"
-			(at 142.24 96.52 90)
+			(at 165.1 86.36 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -21982,7 +22014,7 @@
 			)
 		)
 		(property "Value" "10k"
-			(at 142.24 93.98 90)
+			(at 162.56 86.36 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -21992,7 +22024,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0402_1005Metric_Pad0.72x0.64mm_HandSolder"
-			(at 142.24 91.44 0)
+			(at 160.02 86.36 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22003,7 +22035,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 142.24 91.44 0)
+			(at 160.02 86.36 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22014,7 +22046,7 @@
 			)
 		)
 		(property "Description" "Resistor, small symbol"
-			(at 142.24 91.44 0)
+			(at 160.02 86.36 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22025,7 +22057,7 @@
 			)
 		)
 		(property "LCSC PN" ""
-			(at 142.24 91.44 0)
+			(at 160.02 86.36 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22538,7 +22570,7 @@
 	)
 	(symbol
 		(lib_id "power:+3V3")
-		(at 149.86 91.44 270)
+		(at 160.02 81.28 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -22549,7 +22581,7 @@
 		(fields_autoplaced yes)
 		(uuid "fd2382b9-21ed-4897-b0e6-99e87cd5d87f")
 		(property "Reference" "#PWR044"
-			(at 146.05 91.44 0)
+			(at 160.02 85.09 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22560,7 +22592,7 @@
 			)
 		)
 		(property "Value" "+3V3"
-			(at 153.67 91.4399 90)
+			(at 162.56 80.0099 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -22571,7 +22603,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 149.86 91.44 0)
+			(at 160.02 81.28 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22582,7 +22614,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 149.86 91.44 0)
+			(at 160.02 81.28 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22593,7 +22625,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"+3V3\""
-			(at 149.86 91.44 0)
+			(at 160.02 81.28 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
