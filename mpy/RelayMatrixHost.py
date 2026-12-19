@@ -21,7 +21,72 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 """
+"""
+- DIAGnostic:RELay:CYCLes? <No Param>
+- DIAGnostic:RELay:CYCLes:CLEar <No Param>
+- ROUTe:CLOSe (@101)
+- ROUTe:CLOSe? (@101)
+- ROUTe:OPEN (@101)
+- ROUTe:OPEN? (@101)
+- SYSTem:CDEScription? <No Param>
+- SYSTem:VERSion? <No Param>
 
+- *CLS <No Param>
+- *ESE/*ESE? <No Param>
+- *ESR? <No Param>
+- *IDN? <No Param>
+- *OPC/*OPC? <No Param>
+- *RST <No Param>
+- *SRE/*SRE? <No Param>
+- *STB? <No Param>
+- *TST? <No Param>
+
+- MACHINE:FREQuency[?] num|DEFault|MINimum|MAXimum
+
+- SYSTem:ERRor?
+
+- PIN?
+- PIN[2|3|4|5|6|7|8|9|10|11|22|25]:MODE[?] INput|OUTput|ODrain|PWM|DEFault
+- PIN[2|3|4|5|6|7|8|9|10|11|22|25]:VALue[?] 0|1|OFF|ON|DEFault
+- PIN[2|3|4|5|6|7|8|9|10|11|22|25]:ON
+- PIN[2|3|4|5|6|7|8|9|10|11|22|25]:OFF
+
+- PWM?
+- PWM[2|3|4|5|6|7|8|9|10|11|22|25]:ON
+- PWM[2|3|4|5|6|7|8|9|10|11|22|25]:OFF
+- PWM[2|3|4|5|6|7|8|9|10|11|22|25]:FREQuency[?] num|DEFault|MINimum|MAXimum
+- PWM[2|3|4|5|6|7|8|9|10|11|22|25]:DUTY[?] num|DEFault|MINimum|MAXimum
+
+- LED?
+- LED:ON
+- LED:OFF
+- LED:VALue[?] 0|1|OFF|ON|DEFault
+- LED:PWM:ON
+- LED:PWM:OFF
+- LED:PWM:FREQuency[?] num|DEFault|MINimum|MAXimum
+- LED:PWM:DUTY[?] num|DEFault|MINimum|MAXimum
+
+- I2C?
+- I2C[01]:SCAN?
+- I2C[01]:FREQuency[?] num|DEFault|MINimum|MAXimum
+- I2C[01]:ADDRess:BIT[?] 0|1|DEFault
+- I2C[01]:WRITE address,buffer,stop
+- I2C[01]:READ? address,length,stop
+- I2C[01]:MEMory:WRITE address,memaddress,buffer,addrsize
+- I2C[01]:MEMory:READ address,memaddress,nbytes,addrsize
+
+- SPI?
+- SPI[01]:CSEL:POLarity[?] 0|1|DEFault
+- SPI[01]:CSEL:VALue[?] 0|1|OFF|ON
+- SPI[01]:MODE[?] 0|1|2|3|DEFault
+- SPI[01]:FREQuency[?] num|DEFault|MINimum|MAXimum
+- SPI[01]:TRANSfer data,pre_cs,post_cs
+- SPI[01]:WRITE data,pre_cs,post_cs
+- SPI[01]:READ? length,mask,pre_cs,post_cs
+
+- ADC[01234]:READ?
+
+"""
 from micropython import const
 import sys
 import time
@@ -219,8 +284,6 @@ class RelayMatrixHost(MicroScpiDevice):
     kw_led = ScpiKeyword("LED", "LED", ["?"])
     kw_status = ScpiKeyword("STATe", "STAT", ["?"])
     kw_pwm = ScpiKeyword("PWM", "PWM", ["2", "3", "4", "5", "6", "7", "8", "8", "10", "11", "22", "25", "?"])
-    kw_en = ScpiKeyword("ENable", "EN", None)
-    kw_dis = ScpiKeyword("DISable", "DIS", None)
     kw_duty = ScpiKeyword("DUTY", "DUTY", ["?"])
     kw_on = ScpiKeyword("ON", "ON", None)
     kw_off = ScpiKeyword("OFF", "OFF", None)
@@ -244,8 +307,20 @@ class RelayMatrixHost(MicroScpiDevice):
     kw_error = ScpiKeyword("ERRor", "ERR", ["?"])
     kw_min = ScpiKeyword("MINimum", "MIN", None)
     kw_max = ScpiKeyword("MAXimum", "MAX", None)
+    kw_beep = ScpiKeyword("BEEP", "BEEP", None)
+    kw_slot = ScpiKeyword("SLOT", "SLOT", ["?"])
+    kw_card = ScpiKeyword("CARD", "CARD", ["?"])
+    kw_route = ScpiKeyword("ROUTe", "ROUT", None)
+    kw_close = ScpiKeyword("CLOSe", "CLOS", ["?"])
+    kw_open = ScpiKeyword("OPEN", "OPEN", ["?"])
+    kw_diag = ScpiKeyword("DIAGnostic", "DIAG", ["?"])
+    kw_relay = ScpiKeyword("RELay", "REL", None)
+    kw_cycles = ScpiKeyword("CYCLes", "CYCL", ["?"])
+    kw_clear = ScpiKeyword("CLEar", "CLE", None)
+    kw_cdescription = ScpiKeyword("CDEScription", "CDES", ["?"])
+    kw_version = ScpiKeyword("VERSion", "VERS", ["?"])
 
-    "PIN[14|15|16|17|18|19|20|21|22|25]"
+    "PIN[2|3|4|5|6|7|8|9|10|11|22|25]"
     pins = OrderedDict({
         2: pin2,
         3: pin3,
@@ -381,9 +456,19 @@ class RelayMatrixHost(MicroScpiDevice):
 
         adc_read = ScpiCommand((self.kw_adc, self.kw_read), True, self.cb_adc_read)
 
+        system_description = ScpiCommand((self.kw_system, self.kw_cdescription), False, cb_do_nothing)
+        system_version = ScpiCommand((self.kw_system, self.kw_version), False, self.cb_version)
+        diag_relay_cycles = ScpiCommand((self.kw_diag, self.kw_relay, self.kw_cycles), True, cb_do_nothing)
+        diag_relay_cycles_clear = ScpiCommand((self.kw_diag, self.kw_relay, self.kw_cycles, self.kw_clear),
+                                              False, cb_do_nothing)
+        route_close = ScpiCommand((self.kw_route, self.kw_close), False, self.cb_relay_close)
+        route_open = ScpiCommand((self.kw_route, self.kw_open), False, self.cb_relay_open)
+
         self.commands = [cls, ese, opc, rst, sre, esr_q, idn_q, stb_q, tst_q,
                          machine_freq,
                          system_error,
+                         system_description,
+                         system_version,
                          pin_q, pin_mode, pin_val, pin_on, pin_off,
                          pwm_q, pwm_freq, pwm_duty, pwm_on, pwm_off,
                          led_q, led_val, led_on, led_off, led_pwm_freq, led_pwm_duty, led_pwm_on, led_pwm_off,
@@ -391,6 +476,10 @@ class RelayMatrixHost(MicroScpiDevice):
                          i2c_write_memory, i2c_read_memory,
                          spi_q, spi_mode, spi_freq, spi_write, spi_read, spi_cs_val, spi_transfer,
                          adc_read,
+                         diag_relay_cycles,
+                         diag_relay_cycles_clear,
+                         route_close,
+                         route_open,
                          ]
 
         self.error_indicate(False)
@@ -456,7 +545,7 @@ class RelayMatrixHost(MicroScpiDevice):
         """The command returns a string in the form of “YYYY.V”, where “YYYY” represents
         the year of the version and “V” represents a version for that year (e.g. 1997.0).
         """
-        print("2023.04", file=sys.stderr)
+        print("2026.12", file=sys.stderr)
 
     def cb_machine_freq(self, param="", opt=None):
         """
@@ -1688,3 +1777,9 @@ class RelayMatrixHost(MicroScpiDevice):
             self.error_push(E_SYNTAX)
         else:
             self.error_push(E_MISSING_PARAM)
+
+    def cb_relay_close(self, param, opt):
+        pass
+
+    def cb_relay_open(self, param, opt):
+        pass
