@@ -97,6 +97,9 @@ from math import ceil
 from collections import namedtuple, OrderedDict
 from uscpi.MicroScpiDevice import ScpiKeyword, ScpiCommand, ScpiErrorNumber, MicroScpiDevice, cb_do_nothing, ERROR_LIST
 
+from RelayMatrixBoard import RelayMatrixBoard
+from PCA9547 import PCA9547
+
 ABS_MAX_CLOCK = const(264_000_000)
 DEFAULT_CPU_CLOCK = const(125_000_000)
 ABS_MIN_CLOCK = const(100_000_000)
