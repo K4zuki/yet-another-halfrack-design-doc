@@ -140,6 +140,7 @@ SPI_MASK_CKPH = const(0x01)
 SPI_CKPH_HI = const(1)
 SPI_CKPH_LO = const(0)
 DEFAULT_SPI_CKPH = SPI_CKPH_LO
+MAX_SLOT = 8
 
 """
 -102    syntax error; invalid syntax
@@ -212,7 +213,7 @@ sda1 = machine.Pin(26)
 scl1 = machine.Pin(27)
 i2c1 = machine.I2C(1, scl=scl1, sda=sda1, freq=DEFAULT_I2C_CLOCK)  # handles MUX
 
-pin28 = machine.Pin(28, machine.Pin.OPEN_DRAIN)
+pin28 = machine.Pin(28, machine.Pin.OPEN_DRAIN)  # drives MUX reset pin
 
 adc3 = machine.ADC(machine.Pin(29))  # VSYS/3
 adc4 = machine.ADC(machine.ADC.CORE_TEMP)  # temperature sensor
