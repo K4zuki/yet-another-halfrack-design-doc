@@ -95,7 +95,7 @@ import machine
 import re
 from math import ceil
 from collections import namedtuple, OrderedDict
-from MicroScpiDevice import ScpiKeyword, ScpiCommand, ScpiErrorNumber, MicroScpiDevice, cb_do_nothing, ERROR_LIST
+from uscpi.MicroScpiDevice import ScpiKeyword, ScpiCommand, ScpiErrorNumber, MicroScpiDevice, cb_do_nothing, ERROR_LIST
 
 ABS_MAX_CLOCK = const(264_000_000)
 DEFAULT_CPU_CLOCK = const(125_000_000)
