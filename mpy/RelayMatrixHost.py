@@ -324,6 +324,10 @@ class RelayMatrixHost(MicroScpiDevice):
     kw_cdescription = ScpiKeyword("CDEScription", "CDES", ["?"])
     kw_version = ScpiKeyword("VERSion", "VERS", ["?"])
 
+    bus = None  # type: machine.I2C
+    mux = None  # type: PCA9547
+    relay_counter = 0
+
     "PIN[2|3|4|5|6|7|8|9|10|11|22|25]"
     pins = OrderedDict({
         2: pin2,
@@ -402,9 +406,14 @@ class RelayMatrixHost(MicroScpiDevice):
         1: SpiConfig(DEFAULT_SPI_CLOCK, SPI_MODE0, sck1, mosi1, miso1, cs1)
     })
 
+    rstring = re.compile(r"((\d..)?:(\d..)?),?|(\d..),?")
+    cards = []  # type: list[RelayMatrixBoard]
+
     def __init__(self):
         super().__init__()
         self.stdout = sys.stdout
+        self.bus = i2c1
+        self.mux = PCA9547(self.bus, pin28)
 
         cls = ScpiCommand((self.kw_cls,), False, cb_do_nothing)
         ese = ScpiCommand((self.kw_ese,), False, cb_do_nothing)
@@ -485,6 +494,11 @@ class RelayMatrixHost(MicroScpiDevice):
                          route_close,
                          route_open,
                          ]
+        for slot in range(MAX_SLOT):
+            self.mux.select(slot)
+            slaves = self.bus.scan()
+            if len(slaves) > 1:
+                self.cards.append(RelayMatrixBoard(self.bus, slot=slot))
 
         self.error_indicate(False)
 
