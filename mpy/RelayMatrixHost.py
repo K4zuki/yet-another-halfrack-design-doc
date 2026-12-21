@@ -194,9 +194,9 @@ sck0 = machine.Pin(18)
 mosi0 = machine.Pin(19)
 spi0 = machine.SPI(0, sck=sck0, mosi=mosi0, miso=miso0)
 
-sda1 = machine.Pin(20)
-scl1 = machine.Pin(21)
-i2c1 = machine.I2C(1, scl=scl1, sda=sda1, freq=DEFAULT_I2C_CLOCK)  # handles MUX
+sda0 = machine.Pin(20)
+scl0 = machine.Pin(21)
+i2c0 = machine.I2C(0, scl=scl0, sda=sda0, freq=DEFAULT_I2C_CLOCK)  # handles OLED
 
 pin22 = machine.Pin(22)  # buzzer
 
@@ -205,9 +205,9 @@ pin24 = machine.Pin(24)  # VBUS sense
 
 pin25 = machine.Pin(25, machine.Pin.OUT, value=IO_OFF)  # Onboard LED
 
-sda0 = machine.Pin(26)
-scl0 = machine.Pin(27)
-i2c0 = machine.I2C(0, scl=scl0, sda=sda0, freq=DEFAULT_I2C_CLOCK)  # handles OLED
+sda1 = machine.Pin(26)
+scl1 = machine.Pin(27)
+i2c1 = machine.I2C(1, scl=scl1, sda=sda1, freq=DEFAULT_I2C_CLOCK)  # handles MUX
 
 pin28 = machine.Pin(28, machine.Pin.OPEN_DRAIN)
 
