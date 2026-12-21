@@ -503,7 +503,7 @@ class RelayMatrixHost(MicroScpiDevice):
 
         query = (opt[-1] == "?")
         if query:
-            print(f"RaspberryPiPico,RP001,{serial},0.0.1", file=self.stdout)
+            print(f"RelayMatrixHost,RMH001,{serial},0.0.1", file=self.stdout)
         else:
             self.error_push(E_SYNTAX)
 
