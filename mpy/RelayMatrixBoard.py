@@ -1,0 +1,85 @@
+"""
+MIT License
+
+Copyright (c) 2026 Kazuki Yamamoto
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+"""
+
+from collections import namedtuple
+from machine import I2C
+
+from PCA9670 import PCA9670
+
+
+class RelayMatrixBoard:
+    rows = None  # type: list[PCA9670]
+
+    def __init__(self, bus, slot, address=0x40):
+        self.bus = bus  # type: I2C
+        self.address = address  # type: int
+        self.slot = slot  # type: int
+        self.rows = [PCA9670(bus, address),
+                     PCA9670(bus, address + 2),
+                     PCA9670(bus, address + 4),
+                     PCA9670(bus, address + 6)
+                     ]
+
+        self.open_all_relay()
+
+    def open_all_relay(self):
+        """
+        """
+
+        for row in self.rows:
+            row.write(0)
+
+    def connect(self, cross):
+        """ Connects a crosspoint
+
+        :param int cross: crosspoint as a 2-digit number (11...48)
+
+        11- > row 0, col 0 (top left)
+        22 -> row 1, col 1
+        36 -> row 2, col 5
+        48 -> row 3, col 7 (bottom right)
+        """
+
+        _row = (cross - 10) // 10
+        col = (1 << ((cross - 11) % 10)) & 0xFF
+        row = self.rows[_row]
+        cols = row.read()
+        row.write(cols | col)
+
+    def disconnect(self, cross):
+        """ Disconnects a crosspoint
+
+        :param int cross: crosspoint as a 2-digit number (11...48)
+
+        11- > row 0, col 0 (top left)
+        22 -> row 1, col 1
+        36 -> row 2, col 5
+        48 -> row 3, col 7 (bottom right)
+        """
+
+        _row = (cross - 10) // 10
+        col = 0xFF - ((1 << ((cross - 11) % 10)) & 0xFF)
+        row = self.rows[_row]
+        cols = row.read()
+        row.write(cols & col)
