@@ -63,7 +63,7 @@ class PCA9547:
         """
 
         data = self.bus.readfrom(self.address, 1)
-        return int.from_bytes(data, 'little')
+        return int.from_bytes(data)
 
     def select(self, channel):
         """ Selects and connects a downstream bus
@@ -71,11 +71,11 @@ class PCA9547:
         :param int channel: downstream bus channel 0-7
         """
 
-        channel = channel & 0x07
+        channel = (channel & 0x07) | 0x08
         self.write(channel)
 
     def deselect(self):
         """ Disconnects all downstream bus
         """
 
-        self.write(0x0F)
+        self.write(0x00)
