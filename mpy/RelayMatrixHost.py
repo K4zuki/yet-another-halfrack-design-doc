@@ -279,6 +279,57 @@ class SpiConfig(namedtuple("SpiConfig", [
     """
 
 
+class CrossBars(namedtuple("CrossBars", ["range", "start", "end", "single"])):
+    """
+    - range: crossbar id range
+    - start: crossbar start id
+    - end: crossbar end id inclusive
+    - single: crossbar id
+    """
+
+    CROSSBAR_MIN = 101
+    CROSSBAR_MAX = 408
+    CROSSBARS = (
+        101, 102, 103, 104, 105, 106, 107, 108,
+        201, 202, 203, 204, 205, 206, 207, 208,
+        301, 302, 303, 304, 305, 306, 307, 308,
+        401, 402, 403, 404, 405, 406, 407, 408,
+    )
+
+    def update(self):
+        _single = self.CROSSBAR_MIN
+        _start = self.CROSSBAR_MIN
+        _end = self.CROSSBAR_MAX
+        _range = None
+        if self.range is not None:
+            _single = self.single
+            _range = self.range
+            if self.start is not None:
+                start = int(self.start)
+                if not self.CROSSBAR_MIN <= start <= self.CROSSBAR_MAX:
+                    return E_SYNTAX
+                _start = min(_end, max(start, self.CROSSBAR_MIN))
+            if self.end is not None:
+                end = int(self.end)
+                if not self.CROSSBAR_MIN <= end <= self.CROSSBAR_MAX:
+                    return E_INVALID_PARAMETER
+                _end = max(_start, min(end, self.CROSSBAR_MAX))
+            assert _start <= _end
+            _range = tuple(xb for xb in range(_start, _end + 1) if xb in self.CROSSBARS)
+        elif self.single is not None:
+            _start = self.start
+            _end = self.end
+            single = int(self.single)
+            if not (self.CROSSBAR_MAX >= single >= self.CROSSBAR_MIN):
+                return E_INVALID_PARAMETER
+                _single = self.CROSSBAR_MAX if single > self.CROSSBAR_MAX else min(single, self.CROSSBAR_MIN)
+            else:
+                _single = single
+            _range = (single,)
+
+        return CrossBars(_range, _start, _end, _single)
+
+
 class RelayMatrixHost(MicroScpiDevice):
     kw_machine = ScpiKeyword("MACHINE", "MACHINE", None)
     kw_pin = ScpiKeyword("PIN", "PIN", ["2", "3", "4", "5", "6", "7", "8", "8", "10", "11", "22", "25", "?"])
@@ -1795,6 +1846,35 @@ class RelayMatrixHost(MicroScpiDevice):
             self.error_push(E_SYNTAX)
         else:
             self.error_push(E_MISSING_PARAM)
+
+    def channel_parser(self, param="(@101)") -> list[CrossBars] | int:
+        print("channel parser")
+
+        param = param.strip()
+        crossbars = []  # type: list[CrossBars]
+        if not isinstance(param, str):
+            return E_MISSING_PARAM
+        elif not (param.startswith("(@") and param.endswith(")")):
+            return E_INVALID_PARAMETER
+        else:
+            param = param.strip("(@)")
+            start = 0
+            end = len(param)
+            while start < end:
+                param = param[start:]
+                rs = re.search(self.rstring, param)
+                if rs is None:
+                    break
+                else:
+                    print(rs.groups())
+                    crossbar = CrossBars(*rs.groups())
+                    crossbar = crossbar.update()
+                    if not isinstance(crossbar, CrossBars):
+                        return crossbar  # error code
+                    crossbars.append(crossbar)
+                    start = rs.end()
+                    self.relay_counter += 1
+            return crossbars
 
     def cb_relay_close(self, param, opt):
         pass
