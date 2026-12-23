@@ -94,3 +94,22 @@ class RelayMatrixBoard:
         row = self.rows[_row]
         cols = row.read()
         row.write(cols & col)
+
+    def query(self, cross):
+        """ Returns a crosspoint status
+
+        :param int cross: crosspoint as a 3-digit number (101...408)
+
+        101- > row 0, col 0 (top left)
+        202 -> row 1, col 1
+        306 -> row 2, col 5
+        408 -> row 3, col 7 (bottom right)
+        """
+
+        _row, col = self.int_to_rowcol(cross)
+        _row = _row - 1
+        col = (1 << (7 - (col - 1))) & 0xFF
+        row = self.rows[_row]
+        cols = row.read()
+
+        return 1 if (cols & col) != 0 else 0
