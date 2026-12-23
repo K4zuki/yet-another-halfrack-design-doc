@@ -460,6 +460,7 @@ class RelayMatrixHost(MicroScpiDevice):
 
     rstring = re.compile(r"((\d..)?:(\d..)?),?|(\d..),?")
     cards = []  # type: list[RelayMatrixBoard]
+    slot_pointer = None  # type: RelayMatrixBoard
 
     def __init__(self):
         super().__init__()
@@ -551,6 +552,10 @@ class RelayMatrixHost(MicroScpiDevice):
             slaves = self.bus.scan()
             if len(slaves) > 1:
                 self.cards.append(RelayMatrixBoard(self.bus, slot=slot))
+            else:
+                self.cards.append(None)
+        self.slot_pointer = self.cards[0]
+        self.mux.select(self.slot_pointer.slot)
 
         self.error_indicate(False)
 
