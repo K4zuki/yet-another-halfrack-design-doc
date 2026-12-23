@@ -704,7 +704,6 @@ class RelayMatrixHost(MicroScpiDevice):
         """
 
         query = (opt[-1] == "?")
-        param = param.replace(" ", "")
 
         if query:
             for pin in self.pin_conf.keys():
@@ -732,7 +731,6 @@ class RelayMatrixHost(MicroScpiDevice):
         pin_number = int(opt[0])
         pin = self.pins[pin_number]
         query = (opt[-1] == "?")
-        param = param.replace(" ", "")
         conf = self.pin_conf[pin_number]
 
         if query:
@@ -748,6 +746,7 @@ class RelayMatrixHost(MicroScpiDevice):
             print(IO_VALUE_STRINGS[val], file=self.stdout)
         elif param is not None:
             # print("cb_pin_val", pin_number, param, file=sys.stderr)
+            param = param.replace(" ", "")
             if param == str(IO_ON) or self.kw_on.match(param).match:
                 pin.init(machine.Pin.OUT, value=IO_ON)
                 self.pin_conf[pin_number] = PinConfig(machine.Pin.OUT, IO_ON, conf.pull)
@@ -772,7 +771,6 @@ class RelayMatrixHost(MicroScpiDevice):
         pin_number = int(opt[0])
         pin = self.pins[pin_number]
         query = (opt[-1] == "?")
-        param = param.replace(" ", "")
         conf = self.pin_conf[pin_number]
         mode = conf.mode
         alt = 0
@@ -788,6 +786,7 @@ class RelayMatrixHost(MicroScpiDevice):
             print(IO_MODE_STRINGS[mode], file=self.stdout)
         elif param is not None:
             # print("cb_pin_mode", pin_number, param, file=sys.stderr)
+            param = param.replace(" ", "")
             if self.kw_in.match(param).match or self.kw_def.match(param).match:
                 mode = machine.Pin.IN
             elif self.kw_out.match(param).match:
@@ -821,7 +820,6 @@ class RelayMatrixHost(MicroScpiDevice):
 
         pin_number = int(opt[0])
         query = (opt[-1] == "?")
-        param = param.replace(" ", "")
 
         if query:
             # print("cb_pin_on", pin_number, "Query", param, file=sys.stderr)
@@ -842,7 +840,6 @@ class RelayMatrixHost(MicroScpiDevice):
 
         pin_number = int(opt[0])
         query = (opt[-1] == "?")
-        param = param.replace(" ", "")
 
         if query:
             # print("cb_pin_off", pin_number, "Query", param, file=sys.stderr)
@@ -861,7 +858,6 @@ class RelayMatrixHost(MicroScpiDevice):
         """
 
         query = (opt[-1] == "?")
-        param = param.replace(" ", "")
 
         if query:
             for pin in self.pin_conf.keys():
@@ -891,7 +887,6 @@ class RelayMatrixHost(MicroScpiDevice):
         conf = self.pwm_conf[pin_number]
         query = (opt[-1] == "?")
         pwm_freq = param
-        param = param.replace(" ", "")
 
         if query:
             # print("cb_pin_pwm_freq", pin_number, "Query", param, file=sys.stderr)
@@ -910,6 +905,7 @@ class RelayMatrixHost(MicroScpiDevice):
             print(f"{pwm_freq:_d}", file=self.stdout)
         elif pwm_freq is not None:
             # print("cb_pin_pwm_freq", pin_number, param, file=sys.stderr)
+            pwm_freq = pwm_freq.replace(" ", "")
             if self.kw_def.match(pwm_freq).match:
                 pwm_freq = DEFAULT_PWM_CLOCK
             elif self.kw_max.match(param).match:
@@ -951,7 +947,6 @@ class RelayMatrixHost(MicroScpiDevice):
         pin = self.pins[pin_number]
         conf = self.pwm_conf[pin_number]
         query = (opt[-1] == "?")
-        param = param.replace(" ", "")
         pwm_duty = param
 
         if query:
@@ -1013,7 +1008,6 @@ class RelayMatrixHost(MicroScpiDevice):
         pin = self.pins[pin_number]
         conf = self.pwm_conf[pin_number]
         query = (opt[-1] == "?")
-        param = param.replace(" ", "")
 
         if query:
             # print("cb_pin_pwm_on", pin_number, "Query", param, file=sys.stderr)
@@ -1040,7 +1034,6 @@ class RelayMatrixHost(MicroScpiDevice):
         pin = self.pins[pin_number]
         conf = self.pwm_conf[pin_number]
         query = (opt[-1] == "?")
-        param = param.replace(" ", "")
 
         if query:
             # print("cb_pin_pwm_off", pin_number, "Query", param, file=sys.stderr)
@@ -1200,7 +1193,6 @@ class RelayMatrixHost(MicroScpiDevice):
         """
 
         query = (opt[-1] == "?")
-        param = param.replace(" ", "")
 
         if query:
             for bus in self.i2c_conf.keys():
@@ -1223,7 +1215,6 @@ class RelayMatrixHost(MicroScpiDevice):
         """
 
         query = (opt[-1] == "?")
-        param = param.replace(" ", "")
 
         if isinstance(opt[0], str):
             bus_number = int(opt[0])
@@ -1253,7 +1244,6 @@ class RelayMatrixHost(MicroScpiDevice):
         """
 
         query = (opt[-1] == "?")
-        param = param.replace(" ", "")
         bus_number = int(opt[0])
         bus_freq = param
         conf = self.i2c_conf[bus_number]
@@ -1303,7 +1293,6 @@ class RelayMatrixHost(MicroScpiDevice):
         """
 
         query = (opt[-1] == "?")
-        param = param.replace(" ", "")
         bus_number = int(opt[0])
         bit = param
         conf = self.i2c_conf[bus_number]
@@ -1342,7 +1331,6 @@ class RelayMatrixHost(MicroScpiDevice):
         """
 
         query = (opt[-1] == "?")
-        param = param.replace(" ", "")
         bus_number = int(opt[0])
         bus = self.i2c[bus_number]
         conf = self.i2c_conf[bus_number]
@@ -1353,6 +1341,7 @@ class RelayMatrixHost(MicroScpiDevice):
             # print("cb_i2c_write", "Query", param, file=sys.stderr)
             self.error_push(E_SYNTAX)
         elif param is not None:
+            param = param.replace(" ", "")
             # print("cb_i2c_write", param, file=sys.stderr)
             searched = rstring.search(param)
             if searched is not None:
@@ -1384,7 +1373,6 @@ class RelayMatrixHost(MicroScpiDevice):
         """
 
         query = (opt[-1] == "?")
-        param = param.replace(" ", "")
         bus_number = int(opt[0])
         bus = self.i2c[bus_number]
         conf = self.i2c_conf[bus_number]
@@ -1395,7 +1383,6 @@ class RelayMatrixHost(MicroScpiDevice):
             # print("cb_i2c_read", "Query", param, file=sys.stderr)
             if param is not None:
                 # print("cb_i2c_read", param, file=sys.stderr)
-
                 searched = rstring.search(param)
                 if searched is not None:
                     address, length, stop = searched.groups()
@@ -1433,7 +1420,6 @@ class RelayMatrixHost(MicroScpiDevice):
         """
 
         query = (opt[-1] == "?")
-        param = param.replace(" ", "")
         bus_number = int(opt[0])
         bus: machine.I2C = self.i2c[bus_number]
         conf = self.i2c_conf[bus_number]
@@ -1482,7 +1468,6 @@ class RelayMatrixHost(MicroScpiDevice):
         """
 
         query = (opt[-1] == "?")
-        param = param.replace(" ", "")
         bus_number = int(opt[0])
         bus: machine.I2C = self.i2c[bus_number]
         conf: I2cConfig = self.i2c_conf[bus_number]
@@ -1528,7 +1513,6 @@ class RelayMatrixHost(MicroScpiDevice):
         """
 
         query = (opt[-1] == "?")
-        param = param.replace(" ", "")
         adc_ch = int(opt[0])
         adc = self.adc[adc_ch]
 
@@ -1549,7 +1533,6 @@ class RelayMatrixHost(MicroScpiDevice):
         """
 
         query = (opt[-1] == "?")
-        param = param.replace(" ", "")
 
         if query:
             for bus in self.spi_conf.keys():
@@ -1573,7 +1556,6 @@ class RelayMatrixHost(MicroScpiDevice):
         """
 
         query = (opt[-1] == "?")
-        param = param.replace(" ", "")
         bus_number = int(opt[0])
         conf = self.spi_conf[bus_number]
         cspol = param
@@ -1584,6 +1566,7 @@ class RelayMatrixHost(MicroScpiDevice):
             print(cspol, file=self.stdout)
         elif cspol is not None:
             # print("cb_spi_cs_pol", param, file=sys.stderr)
+            cspol = cspol.replace(" ", "")
             if cspol in ["0", "1"]:
                 vals = list(conf)
                 vals[conf.index(conf.cspol)] = int(cspol)
@@ -1609,7 +1592,6 @@ class RelayMatrixHost(MicroScpiDevice):
         """
 
         query = (opt[-1] == "?")
-        param = param.replace(" ", "")
         bus_number = int(opt[0])
         conf = self.spi_conf[bus_number]
         cs_pin = conf.csel
@@ -1619,6 +1601,7 @@ class RelayMatrixHost(MicroScpiDevice):
             print(IO_VALUE_STRINGS[cs_pin.value()], file=self.stdout)
         elif param is not None:
             # print("cb_spi_cs_val", param, file=sys.stderr)
+            param = param.replace(" ", "")
             if param == str(SPI_CSPOL_HI) or self.kw_on.match(param).match:
                 cs_pin.value(SPI_CSPOL_HI)
             elif param == str(SPI_CSPOL_LO) or self.kw_off.match(param).match:
@@ -1638,7 +1621,6 @@ class RelayMatrixHost(MicroScpiDevice):
         """
 
         query = (opt[-1] == "?")
-        param = param.replace(" ", "")
         bus_number = int(opt[0])
         bus = self.spi[bus_number]
         conf = self.spi_conf[bus_number]
@@ -1650,6 +1632,7 @@ class RelayMatrixHost(MicroScpiDevice):
             print(conf.mode, file=self.stdout)
         elif mode is not None:
             # print("cb_spi_clock_phase", param, file=sys.stderr)
+            mode = mode.replace(" ", "")
             if self.kw_def.match(param).match:
                 vals[conf.index(conf.mode)] = DEFAULT_SPI_MODE
                 conf = SpiConfig(*vals)
@@ -1685,7 +1668,6 @@ class RelayMatrixHost(MicroScpiDevice):
         """
 
         query = (opt[-1] == "?")
-        param = param.replace(" ", "")
         bus_number = int(opt[0])
         bus_freq = param
         conf = self.spi_conf[bus_number]
@@ -1704,6 +1686,7 @@ class RelayMatrixHost(MicroScpiDevice):
             print(f"{bus_freq:_d}", file=self.stdout)
         elif bus_freq is not None:
             # print("cb_spi_freq", bus_number, param, file=sys.stderr)
+            bus_freq = bus_freq.replace(" ", "")
             try:
                 if self.kw_def.match(bus_freq).match:
                     bus_freq = DEFAULT_SPI_CLOCK
@@ -1741,7 +1724,6 @@ class RelayMatrixHost(MicroScpiDevice):
         """
 
         query = (opt[-1] == "?")
-        param = param.replace(" ", "")
         bus_number = int(opt[0])
         bus = self.spi[bus_number]
 
@@ -1752,6 +1734,7 @@ class RelayMatrixHost(MicroScpiDevice):
             self.error_push(E_SYNTAX)
         elif param is not None:
             # print("cb_spi_tx", bus_number, param, file=sys.stderr)
+            param = param.replace(" ", "")
             searched = rstring.search(param)
             if searched is not None:
                 data, _, pre_cs, post_cs = searched.groups()
@@ -1784,7 +1767,6 @@ class RelayMatrixHost(MicroScpiDevice):
         :return:
         """
         query = (opt[-1] == "?")
-        param = param.replace(" ", "")
         bus_number = int(opt[0])
         bus = self.spi[bus_number]
         rstring = re.compile(r"^(([0-9a-fA-F][0-9a-fA-F])+),([oO][nN]|[oO][fF][fF]|[01]),([oO][nN]|[oO][fF][fF]|[01])$")
@@ -1794,6 +1776,7 @@ class RelayMatrixHost(MicroScpiDevice):
             self.error_push(E_SYNTAX)
         elif param is not None:
             # print("cb_spi_write", bus_number, param, file=sys.stderr)
+            param = param.replace(" ", "")
             searched = rstring.search(param)
             if searched is not None:
                 data, _, pre_cs, post_cs = searched.groups()
@@ -1822,7 +1805,6 @@ class RelayMatrixHost(MicroScpiDevice):
         """
 
         query = (opt[-1] == "?")
-        param = param.replace(" ", "")
         bus_number = int(opt[0])
         bus = self.spi[bus_number]
         rstring = re.compile(
@@ -1830,6 +1812,7 @@ class RelayMatrixHost(MicroScpiDevice):
 
         if query:
             # print("cb_spi_read", bus_number, "Query", param, file=sys.stderr)
+            param = param.replace(" ", "")
             searched = rstring.search(param)
 
             if searched is not None:
