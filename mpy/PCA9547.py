@@ -30,7 +30,7 @@ import time
 class PCA9547:
     def __init__(self, bus, reset, address=0xE0):
         self.bus = bus  # type: I2C
-        self.address = address  # type: int
+        self.address = address >> 1  # type: int
         self.reset = reset  # type: Pin
 
         self.reset.init(mode=Pin.OUT, value=1)

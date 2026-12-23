@@ -30,7 +30,7 @@ import time
 class PCA9670:
     def __init__(self, bus, address=0x40):
         self.bus = bus  # type: I2C
-        self.address = address
+        self.address = address >> 1  # type: int
 
     def write(self, data):
         """ Send a 8-bit data to device
