@@ -364,6 +364,7 @@ class RelayMatrixHost(MicroScpiDevice):
     kw_max = ScpiKeyword("MAXimum", "MAX", None)
     kw_beep = ScpiKeyword("BEEP", "BEEP", None)
     kw_slot = ScpiKeyword("SLOT", "SLOT", ["?"])
+    kw_select = ScpiKeyword("SELect", "SEL", ["?"])
     kw_card = ScpiKeyword("CARD", "CARD", ["?"])
     kw_route = ScpiKeyword("ROUTe", "ROUT", None)
     kw_close = ScpiKeyword("CLOSe", "CLOS", ["?"])
