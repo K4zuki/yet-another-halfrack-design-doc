@@ -62,16 +62,17 @@ class RelayMatrixBoard:
     def connect(self, cross):
         """ Connects a crosspoint
 
-        :param int cross: crosspoint as a 2-digit number (11...48)
+        :param int cross: crosspoint as a 3-digit number (101...408)
 
-        11- > row 0, col 0 (top left)
-        22 -> row 1, col 1
-        36 -> row 2, col 5
-        48 -> row 3, col 7 (bottom right)
+        101- > row 0, col 0 (top left)
+        202 -> row 1, col 1
+        306 -> row 2, col 5
+        408 -> row 3, col 7 (bottom right)
         """
 
-        _row = (cross - 10) // 10
-        col = (1 << ((cross - 11) % 10)) & 0xFF
+        _row, col = self.int_to_rowcol(cross)
+        _row = _row - 1
+        col = (1 << (7 - (col - 1))) & 0xFF
         row = self.rows[_row]
         cols = row.read()
         row.write(cols | col)
@@ -79,16 +80,17 @@ class RelayMatrixBoard:
     def disconnect(self, cross):
         """ Disconnects a crosspoint
 
-        :param int cross: crosspoint as a 2-digit number (11...48)
+        :param int cross: crosspoint as a 3-digit number (101...408)
 
-        11- > row 0, col 0 (top left)
-        22 -> row 1, col 1
-        36 -> row 2, col 5
-        48 -> row 3, col 7 (bottom right)
+        101- > row 0, col 0 (top left)
+        202 -> row 1, col 1
+        306 -> row 2, col 5
+        408 -> row 3, col 7 (bottom right)
         """
 
-        _row = (cross - 10) // 10
-        col = 0xFF - ((1 << ((cross - 11) % 10)) & 0xFF)
+        _row, col = self.int_to_rowcol(cross)
+        _row = _row - 1
+        col = 0xFF - ((1 << (7 - (col - 1))) & 0xFF)
         row = self.rows[_row]
         cols = row.read()
         row.write(cols & col)
