@@ -559,12 +559,14 @@ class RelayMatrixHost(MicroScpiDevice):
 
         self.error_indicate(False)
 
-    @staticmethod
-    def error_indicate(error=False):
+    def error_indicate(self, error=False):
         pin0.off()
         pin1.off()
         if error:
             pin1.on()
+            self.cb_pin_pwm_on(None, ["22"])
+            time.sleep(0.1)
+            self.cb_pin_pwm_off(None, ["22"])
         else:
             pin0.on()
 
