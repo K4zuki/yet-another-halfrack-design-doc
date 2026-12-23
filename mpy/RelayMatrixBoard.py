@@ -29,6 +29,8 @@ from PCA9670 import PCA9670
 
 
 class RelayMatrixBoard:
+    MAX_ROW = 4
+    MAX_COL = 8
     rows = None  # type: list[PCA9670]
 
     def __init__(self, bus, slot, address=0x40):
@@ -49,6 +51,13 @@ class RelayMatrixBoard:
 
         for row in self.rows:
             row.write(0)
+
+    def int_to_rowcol(self, cross):
+        row = cross // 100
+        col = cross % 100
+        assert self.MAX_ROW >= row >= 1
+        assert self.MAX_COL >= col >= 1
+        return row, col
 
     def connect(self, cross):
         """ Connects a crosspoint
