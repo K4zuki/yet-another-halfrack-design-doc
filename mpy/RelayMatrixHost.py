@@ -1877,7 +1877,39 @@ class RelayMatrixHost(MicroScpiDevice):
             return crossbars
 
     def cb_relay_close(self, param, opt):
-        pass
+        """
+        - ``ROUTe:CLOSe (@101, 205:308)``
+        - ``ROUTe:CLOSe? (@<ch_list>)``
+        """
+
+        query = (opt[-1] == "?")
+
+        if param is None:
+            self.error_push(E_MISSING_PARAM)
+        else:
+            if query:
+                print("cb_relay_close", "Query", param)
+            else:
+                print("cb_relay_close", param)
+
+            param = param.strip()
+            crossbars = self.channel_parser(param)  # type: list[CrossBars]
+            card = self.slot_pointer
+            if isinstance(crossbars, list):
+                stat = []
+                for crossbar in crossbars:
+                    for cross in crossbar.range:
+                        print("cb_relay_close", cross)
+                        if query:
+                            stat.append(str(card.query(cross)))
+                        else:
+                            card.connect(cross)
+                    else:
+                        print("Close:", "?" if query is True else "-", crossbar.range)
+                else:
+                    print(f"{",".join(stat)}")
+            else:
+                self.error_push(crossbars)
 
     def cb_relay_open(self, param, opt):
         pass
