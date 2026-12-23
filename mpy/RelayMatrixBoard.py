@@ -41,9 +41,9 @@ class RelayMatrixBoard:
                      PCA9670(bus, address + 6)
                      ]
 
-        self.open_all_relay()
+        self.open_all_relays()
 
-    def open_all_relay(self):
+    def open_all_relays(self):
         """
         """
 
