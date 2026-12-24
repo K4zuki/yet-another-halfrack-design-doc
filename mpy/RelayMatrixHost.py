@@ -522,6 +522,9 @@ class RelayMatrixHost(MicroScpiDevice):
 
         adc_read = ScpiCommand((self.kw_adc, self.kw_read), True, self.cb_adc_read)
 
+        slot_q = ScpiCommand((self.kw_slot,), False, self.cb_slot_status)
+        slot_select = ScpiCommand((self.kw_slot, self.kw_select), False, self.cb_slot_select)
+
         system_description = ScpiCommand((self.kw_system, self.kw_cdescription), False, cb_do_nothing)
         system_version = ScpiCommand((self.kw_system, self.kw_version), False, self.cb_version)
         diag_relay_cycles = ScpiCommand((self.kw_diag, self.kw_relay, self.kw_cycles), True, cb_do_nothing)
@@ -542,6 +545,7 @@ class RelayMatrixHost(MicroScpiDevice):
                          i2c_write_memory, i2c_read_memory,
                          spi_q, spi_mode, spi_freq, spi_write, spi_read, spi_cs_val, spi_transfer,
                          adc_read,
+                         slot_q, slot_select,
                          diag_relay_cycles,
                          diag_relay_cycles_clear,
                          route_close,
@@ -554,8 +558,9 @@ class RelayMatrixHost(MicroScpiDevice):
                 self.cards.append(RelayMatrixBoard(self.bus, slot=slot))
             else:
                 self.cards.append(None)
-        self.slot_pointer = self.cards[0]
-        self.mux.select(self.slot_pointer.slot)
+        else:
+            self.slot_pointer = self.cards[0]
+            self.mux.select(self.slot_pointer.slot)
 
         self.error_indicate(False)
 
@@ -1837,6 +1842,61 @@ class RelayMatrixHost(MicroScpiDevice):
             self.error_push(E_SYNTAX)
         else:
             self.error_push(E_MISSING_PARAM)
+
+    def cb_slot_status(self, param, opt):
+        """
+        - ``SLOT?``
+        >>> "NA,1,0,0,NA,0,0,0"
+
+        :param param:
+        :param opt:
+        """
+
+        query = (opt[-1] == "?")
+        if query:
+            # print("cb_slot_status", "Query", param, file=sys.stderr)
+
+            stats = []
+            for card in self.cards:
+                if card == self.slot_pointer:
+                    stats.append("1")
+                elif card is None:
+                    stats.append("NA")
+                else:
+                    stats.append("0")
+            else:
+                print(",".join(stats), file=self.stdout)
+        else:
+            self.error_push(E_SYNTAX)
+
+    def cb_slot_select(self, param, opt):
+        """
+        - ``SLOT:SELect [1-8]``
+        - ``SLOT:SELect? [1-8]``
+
+        :param param:
+        :param opt:
+        """
+
+        query = (opt[-1] == "?")
+        if param is not None:
+            slot = int(param)
+            if 8 >= slot >= 1:
+                card = self.cards[slot - 1]
+                if card is not None:
+                    if query:
+                        print("cb_slot_select", "Query", slot, file=sys.stderr)
+                        print("1" if card.slot == slot else "0", file=self.stdout)
+                    else:
+                        print("cb_slot_select", slot, file=sys.stderr)
+                        self.slot_pointer = card
+                else:
+                    print(f"card not found in slot #{slot}", file=sys.stderr)
+                    self.error_push(E_SYNTAX)
+            else:
+                self.error_push(E_INVALID_PARAMETER)
+        else:
+            self.error_push(E_SYNTAX)
 
     def channel_parser(self, param="(@101)") -> list[CrossBars] | int:
         print("channel parser")
