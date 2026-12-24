@@ -1441,7 +1441,7 @@ class RelayMatrixHost(MicroScpiDevice):
             searched = rstring.search(param)
 
             if searched is not None:
-                address, memaddress, _, data, addrsize = searched.groups()
+                address, memaddress, _, __, data, addrsize = searched.groups()
                 # print(address, memaddress, data, addrsize, file=sys.stderr)
 
                 address = int(f"0x{address}", 16) >> shift
