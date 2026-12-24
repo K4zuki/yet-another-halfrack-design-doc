@@ -1963,4 +1963,36 @@ class RelayMatrixHost(MicroScpiDevice):
                 self.error_push(crossbars)
 
     def cb_relay_open(self, param, opt):
-        pass
+        """
+        - ``ROUTe:OPEN (@101, 205:308)``
+        - ``ROUTe:OPEN? (@<ch_list>)``
+        """
+
+        query = (opt[-1] == "?")
+
+        if param is None:
+            self.error_push(E_MISSING_PARAM)
+        else:
+            if query:
+                print("cb_relay_open", "Query", param)
+            else:
+                print("cb_relay_open", param)
+
+            param = param.strip()
+            crossbars = self.channel_parser(param)  # type: list[CrossBars]
+            card = self.slot_pointer
+            if isinstance(crossbars, list):
+                stat = []
+                for crossbar in crossbars:
+                    for cross in crossbar.range:
+                        print("cb_relay_open", cross)
+                        if query:
+                            stat.append(str(1 ^ card.query(cross)))
+                        else:
+                            card.disconnect(cross)
+                    else:
+                        print("Open:", "?" if query is True else "-", crossbar.range)
+                else:
+                    print(f"{",".join(stat)}")
+            else:
+                self.error_push(crossbars)
