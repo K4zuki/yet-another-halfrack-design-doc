@@ -175,14 +175,15 @@ E_SPI_FAIL = ScpiErrorNumber(-334, "SPI bus error")
 pin0 = machine.Pin(0, mode=machine.Pin.OUT, value=IO_ON)  # no-error indicator
 pin1 = machine.Pin(1, mode=machine.Pin.OUT, value=IO_OFF)  # error indicator
 
-pin2 = machine.Pin(2, machine.Pin.IN)
-pin3 = machine.Pin(3, machine.Pin.IN)
-pin4 = machine.Pin(4, machine.Pin.IN)
-pin5 = machine.Pin(5, machine.Pin.IN)
-pin6 = machine.Pin(6, machine.Pin.IN)
-pin7 = machine.Pin(7, machine.Pin.IN)
-pin8 = machine.Pin(8, machine.Pin.IN)
-pin9 = machine.Pin(9, machine.Pin.IN)
+pin2 = machine.Pin(2, machine.Pin.IN)  # slot 1 power control
+pin3 = machine.Pin(3, machine.Pin.IN)  # slot 2 power control
+pin4 = machine.Pin(4, machine.Pin.IN)  # slot 3 power control
+pin5 = machine.Pin(5, machine.Pin.IN)  # slot 4 power control
+pin6 = machine.Pin(6, machine.Pin.IN)  # slot 5 power control
+pin7 = machine.Pin(7, machine.Pin.IN)  # slot 6 power control
+pin8 = machine.Pin(8, machine.Pin.IN)  # slot 7 power control
+pin9 = machine.Pin(9, machine.Pin.IN)  # slot 8 power control
+
 pin10 = machine.Pin(10, machine.Pin.IN)
 pin11 = machine.Pin(11, machine.Pin.IN)
 
@@ -202,7 +203,7 @@ sda0 = machine.Pin(20)
 scl0 = machine.Pin(21)
 i2c0 = machine.I2C(0, scl=scl0, sda=sda0, freq=DEFAULT_I2C_CLOCK)  # handles OLED
 
-pin22 = machine.Pin(22)  # buzzer
+pin22 = machine.Pin(22)  # buzzer PWM
 
 pin23 = machine.Pin(23)  # Regulator PWM(Hi)-PFM(Lo) switch
 pin24 = machine.Pin(24)  # VBUS sense
@@ -551,11 +552,14 @@ class RelayMatrixHost(MicroScpiDevice):
                          route_close,
                          route_open,
                          ]
-        for slot in range(MAX_SLOT):
+        for slot, pin in zip(range(MAX_SLOT), range(2, 10)):
             self.mux.select(slot)
             slaves = self.bus.scan()
+            self.cb_pin_off("", [f"{pin}"])
+            time.sleep_ms(10)
             if len(slaves) > 1:
                 self.cards.append(RelayMatrixBoard(self.bus, slot=slot))
+                self.cb_pin_on("", [f"{pin}"])
             else:
                 self.cards.append(None)
         else:
@@ -1885,13 +1889,13 @@ class RelayMatrixHost(MicroScpiDevice):
                 card = self.cards[slot - 1]
                 if card is not None:
                     if query:
-                        print("cb_slot_select", "Query", slot, file=sys.stderr)
+                        # print("cb_slot_select", "Query", slot, file=sys.stderr)
                         print("1" if card.slot == slot else "0", file=self.stdout)
                     else:
-                        print("cb_slot_select", slot, file=sys.stderr)
+                        # print("cb_slot_select", slot, file=sys.stderr)
                         self.slot_pointer = card
                 else:
-                    print(f"card not found in slot #{slot}", file=sys.stderr)
+                    # print(f"card not found in slot #{slot}", file=sys.stderr)
                     self.error_push(E_SYNTAX)
             else:
                 self.error_push(E_INVALID_PARAMETER)
@@ -1899,7 +1903,7 @@ class RelayMatrixHost(MicroScpiDevice):
             self.error_push(E_SYNTAX)
 
     def channel_parser(self, param="(@101)") -> list[CrossBars] | int:
-        print("channel parser")
+        # print("channel parser")
 
         param = param.strip()
         crossbars = []  # type: list[CrossBars]
@@ -1917,7 +1921,7 @@ class RelayMatrixHost(MicroScpiDevice):
                 if rs is None:
                     break
                 else:
-                    print(rs.groups())
+                    # print(rs.groups())
                     crossbar = CrossBars(*rs.groups())
                     crossbar = crossbar.update()
                     if not isinstance(crossbar, CrossBars):
@@ -1938,10 +1942,10 @@ class RelayMatrixHost(MicroScpiDevice):
         if param is None:
             self.error_push(E_MISSING_PARAM)
         else:
-            if query:
-                print("cb_relay_close", "Query", param)
-            else:
-                print("cb_relay_close", param)
+            # if query:
+            #     print("cb_relay_close", "Query", param)
+            # else:
+            #     print("cb_relay_close", param)
 
             param = param.strip()
             crossbars = self.channel_parser(param)  # type: list[CrossBars]
@@ -1950,15 +1954,15 @@ class RelayMatrixHost(MicroScpiDevice):
                 stat = []
                 for crossbar in crossbars:
                     for cross in crossbar.range:
-                        print("cb_relay_close", cross)
+                        # print("cb_relay_close", cross)
                         if query:
                             stat.append(str(card.query(cross)))
                         else:
                             card.connect(cross)
-                    else:
-                        print("Close:", "?" if query is True else "-", crossbar.range)
+                    # print("Close:", "?" if query is True else "-", crossbar.range)
                 else:
-                    print(f"{",".join(stat)}")
+                    if query:
+                        print(f"{",".join(stat)}")
             else:
                 self.error_push(crossbars)
 
@@ -1973,10 +1977,10 @@ class RelayMatrixHost(MicroScpiDevice):
         if param is None:
             self.error_push(E_MISSING_PARAM)
         else:
-            if query:
-                print("cb_relay_open", "Query", param)
-            else:
-                print("cb_relay_open", param)
+            # if query:
+            #     print("cb_relay_open", "Query", param)
+            # else:
+            #     print("cb_relay_open", param)
 
             param = param.strip()
             crossbars = self.channel_parser(param)  # type: list[CrossBars]
@@ -1985,14 +1989,14 @@ class RelayMatrixHost(MicroScpiDevice):
                 stat = []
                 for crossbar in crossbars:
                     for cross in crossbar.range:
-                        print("cb_relay_open", cross)
+                        # print("cb_relay_open", cross)
                         if query:
                             stat.append(str(1 ^ card.query(cross)))
                         else:
                             card.disconnect(cross)
-                    else:
-                        print("Open:", "?" if query is True else "-", crossbar.range)
+                    # print("Open:", "?" if query is True else "-", crossbar.range)
                 else:
-                    print(f"{",".join(stat)}")
+                    if query:
+                        print(f"{",".join(stat)}")
             else:
                 self.error_push(crossbars)
