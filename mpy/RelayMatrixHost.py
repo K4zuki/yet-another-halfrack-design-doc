@@ -377,6 +377,7 @@ class RelayMatrixHost(MicroScpiDevice):
     kw_cdescription = ScpiKeyword("CDEScription", "CDES", ["?"])
     kw_version = ScpiKeyword("VERSion", "VERS", ["?"])
 
+    display = None  # type: machine.I2C
     bus = None  # type: machine.I2C
     mux = None  # type: PCA9547
     relay_counter = 0
@@ -466,6 +467,7 @@ class RelayMatrixHost(MicroScpiDevice):
     def __init__(self):
         super().__init__()
         self.stdout = sys.stdout
+        self.display = i2c0
         self.bus = i2c1
         self.mux = PCA9547(self.bus, pin28)
 
@@ -552,6 +554,9 @@ class RelayMatrixHost(MicroScpiDevice):
                          route_close,
                          route_open,
                          ]
+        self.display_init()
+        self.display_write("SLOT ")
+
         for slot, pin in zip(range(MAX_SLOT), range(2, 10)):
             self.mux.select(slot)
             slaves = self.bus.scan()
@@ -560,13 +565,62 @@ class RelayMatrixHost(MicroScpiDevice):
             if len(slaves) > 1:
                 self.cards.append(RelayMatrixBoard(self.bus, slot=slot))
                 self.cb_pin_on("", [f"{pin}"])
+                self.display_write(f"{slot + 1}")
             else:
                 self.cards.append(None)
+                self.display_write("x")
         else:
             self.slot_pointer = self.cards[0]
             self.mux.select(self.slot_pointer.slot)
+            self.cb_slot_select(param="1", opt=[""])
 
         self.error_indicate(False)
+
+    def display_init(self):
+        """
+        I2C0:MEMory:WRITE 78,00,0102,1
+        I2C0:MEMory:WRITE 78,00,0c,1
+        I2C0:MEMory:WRITE 78,00,2a,1
+        I2C0:MEMory:WRITE 78,00,7981,1
+        I2C0:MEMory:WRITE 78,00,81ff,1
+        I2C0:MEMory:WRITE 78,00,78,1
+        I2C0:MEMory:WRITE 78,00,2c,1
+        I2C0:MEMory:WRITE 78,00,0102,1
+
+        :return:
+        """
+        self.display.writeto_mem(0x3c, 0x00, b'\x01\x02\x0c\x2a\x79\x81\x81\xff\x78\x2c')
+        self.display_cls()
+        self.display_moveto(0)
+
+    def display_cls(self):
+        """
+        I2C0:MEMory:WRITE 78,00,0102,1
+        """
+
+        self.display.writeto_mem(0x3c, 0x00, b'\x01')
+
+    def display_moveto(self, pos: int):
+        """
+        I2C0:MEMory:WRITE 78,00,85,1
+
+        :param int pos: new cursor position 0-127
+        """
+
+        assert 128 > pos >= 0
+        pos = 0xff & (0x80 | pos)
+        pos = int.to_bytes(pos, 1)
+
+        self.display.writeto_mem(0x3c, 0x00, pos)
+
+    def display_write(self, message: str):
+        """
+        I2C0:MEMory:WRITE 78,40,39,1
+
+        :param str message:
+        """
+
+        self.display.writeto_mem(0x3c, 0x40, message.encode())
 
     def error_indicate(self, error=False):
         pin0.off()
