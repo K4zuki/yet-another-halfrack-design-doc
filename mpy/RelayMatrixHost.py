@@ -631,8 +631,12 @@ class RelayMatrixHost(MicroScpiDevice):
             self.cb_pin_pwm_on(None, ["22"])
             time.sleep(0.1)
             self.cb_pin_pwm_off(None, ["22"])
+            self.display_moveto(15)
+            self.display_write("E")
         else:
             pin0.on()
+            self.display_moveto(15)
+            self.display_write(" ")
 
     def error_push(self, error_no):
         super().error_push(error_no)
