@@ -1954,6 +1954,14 @@ class RelayMatrixHost(MicroScpiDevice):
                     else:
                         # print("cb_slot_select", slot, file=sys.stderr)
                         self.slot_pointer = card
+                        self.display_moveto(5)
+                        for slot in self.cards:
+                            if slot is None:
+                                self.display_write("x")
+                            elif slot.slot == self.slot_pointer.slot:
+                                self.display_write(f"[{self.slot_pointer.slot + 1}]")
+                            else:
+                                self.display_write(f"{slot.slot + 1}")
                 else:
                     # print(f"card not found in slot #{slot}", file=sys.stderr)
                     self.error_push(E_SYNTAX)
