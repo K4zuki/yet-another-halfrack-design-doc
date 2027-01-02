@@ -1,5 +1,5 @@
 ---
-title: タミヤとミスミでオレオレハーフラックを作った本
+title: タミヤとミスミでオレオレ8インチラックを作った本
 subtitle: ほとんど個人的備忘録
 circle: KY技研
 author: "@_K4ZUKI_"
@@ -15,7 +15,7 @@ docrevision: "1.0"
 #  - angle=0
 
 verbcolored: false
-# rmnote: false
+rmnote: true
 #toc-title: "Table of Contents"
 
 svgbob:
@@ -73,17 +73,27 @@ docx_coreprop:
   #  language: "Japanese" # ignored?
   #  version: "Version" # ignored?
 
-  extra_section: false
+  extra_section: true
   table-alignment-in-page: center # left / center /right
   table-cell-vertical-alignment: center # top / center / bottom / both
   read-only-recommended: true
   disable-table-autofit: false # requires explicit column widths setting for *every* table when setting 'true'
   table:
-  #    "Normal Table": "Centered"
+    "Normal Table": "Centered"
   paragraph:
     "Image Caption": "Figure Caption"
   #    "Normal": "Body Text"
   #    "First Paragraph": "Body Text"
   character:
   okuzuke:
+    table-style: "Centered"
+    para-style: "Table Body Center"
+    rows:
+      - "タミヤとミスミでオレオレ8インチラックを作った本 / ほとんど個人的備忘録"
+      - "K4ZUKI / KY技研"
+      - "Comiket 109 / 2026"
+      - |
+        Markdown x Pandoc Version 3.10 (DOCX writer)
+        with docx-coreprop-writer program
+      - "キンコーズオンラインで印刷製本・秋葉原店で受け取り"
 ...

@@ -175,14 +175,15 @@ E_SPI_FAIL = ScpiErrorNumber(-334, "SPI bus error")
 pin0 = machine.Pin(0, mode=machine.Pin.OUT, value=IO_ON)  # no-error indicator
 pin1 = machine.Pin(1, mode=machine.Pin.OUT, value=IO_OFF)  # error indicator
 
-pin2 = machine.Pin(2, machine.Pin.IN)
-pin3 = machine.Pin(3, machine.Pin.IN)
-pin4 = machine.Pin(4, machine.Pin.IN)
-pin5 = machine.Pin(5, machine.Pin.IN)
-pin6 = machine.Pin(6, machine.Pin.IN)
-pin7 = machine.Pin(7, machine.Pin.IN)
-pin8 = machine.Pin(8, machine.Pin.IN)
-pin9 = machine.Pin(9, machine.Pin.IN)
+pin2 = machine.Pin(2, machine.Pin.IN)  # slot 1 power control
+pin3 = machine.Pin(3, machine.Pin.IN)  # slot 2 power control
+pin4 = machine.Pin(4, machine.Pin.IN)  # slot 3 power control
+pin5 = machine.Pin(5, machine.Pin.IN)  # slot 4 power control
+pin6 = machine.Pin(6, machine.Pin.IN)  # slot 5 power control
+pin7 = machine.Pin(7, machine.Pin.IN)  # slot 6 power control
+pin8 = machine.Pin(8, machine.Pin.IN)  # slot 7 power control
+pin9 = machine.Pin(9, machine.Pin.IN)  # slot 8 power control
+
 pin10 = machine.Pin(10, machine.Pin.IN)
 pin11 = machine.Pin(11, machine.Pin.IN)
 
@@ -202,7 +203,7 @@ sda0 = machine.Pin(20)
 scl0 = machine.Pin(21)
 i2c0 = machine.I2C(0, scl=scl0, sda=sda0, freq=DEFAULT_I2C_CLOCK)  # handles OLED
 
-pin22 = machine.Pin(22)  # buzzer
+pin22 = machine.Pin(22)  # buzzer PWM
 
 pin23 = machine.Pin(23)  # Regulator PWM(Hi)-PFM(Lo) switch
 pin24 = machine.Pin(24)  # VBUS sense
@@ -332,13 +333,13 @@ class CrossBars(namedtuple("CrossBars", ["range", "start", "end", "single"])):
 
 class RelayMatrixHost(MicroScpiDevice):
     kw_machine = ScpiKeyword("MACHINE", "MACHINE", None)
-    kw_pin = ScpiKeyword("PIN", "PIN", ["2", "3", "4", "5", "6", "7", "8", "8", "10", "11", "22", "25", "?"])
+    kw_pin = ScpiKeyword("PIN", "PIN", ["2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "25", "?"])
     kw_in = ScpiKeyword("INput", "IN", None)
     kw_out = ScpiKeyword("OUTput", "OUT", None)
     kw_od = ScpiKeyword("ODrain", "OD", None)
     kw_led = ScpiKeyword("LED", "LED", ["?"])
     kw_status = ScpiKeyword("STATe", "STAT", ["?"])
-    kw_pwm = ScpiKeyword("PWM", "PWM", ["2", "3", "4", "5", "6", "7", "8", "8", "10", "11", "22", "25", "?"])
+    kw_pwm = ScpiKeyword("PWM", "PWM", ["2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "25", "?"])
     kw_duty = ScpiKeyword("DUTY", "DUTY", ["?"])
     kw_on = ScpiKeyword("ON", "ON", None)
     kw_off = ScpiKeyword("OFF", "OFF", None)
@@ -376,6 +377,7 @@ class RelayMatrixHost(MicroScpiDevice):
     kw_cdescription = ScpiKeyword("CDEScription", "CDES", ["?"])
     kw_version = ScpiKeyword("VERSion", "VERS", ["?"])
 
+    display = None  # type: machine.I2C
     bus = None  # type: machine.I2C
     mux = None  # type: PCA9547
     relay_counter = 0
@@ -459,12 +461,13 @@ class RelayMatrixHost(MicroScpiDevice):
     })
 
     rstring = re.compile(r"((\d..)?:(\d..)?),?|(\d..),?")
-    cards = []  # type: list[RelayMatrixBoard]
+    cards = []  # type: list[RelayMatrixBoard | None]
     slot_pointer = None  # type: RelayMatrixBoard
 
     def __init__(self):
         super().__init__()
         self.stdout = sys.stdout
+        self.display = i2c0
         self.bus = i2c1
         self.mux = PCA9547(self.bus, pin28)
 
@@ -551,18 +554,74 @@ class RelayMatrixHost(MicroScpiDevice):
                          route_close,
                          route_open,
                          ]
-        for slot in range(MAX_SLOT):
+        self.display_init()
+        self.display_write("SLOT ")
+
+        for slot, pin in zip(range(MAX_SLOT), range(2, 10)):
             self.mux.select(slot)
             slaves = self.bus.scan()
-            if len(slaves) > 1:
+            self.cb_pin_off("", [f"{pin}"])
+            time.sleep_ms(10)
+
+            if len(slaves) > 1:  # card found
                 self.cards.append(RelayMatrixBoard(self.bus, slot=slot))
+                self.cb_pin_on("", [f"{pin}"])
+                self.display_write(f"{slot + 1}")
             else:
                 self.cards.append(None)
+                self.display_write("x")
         else:
             self.slot_pointer = self.cards[0]
             self.mux.select(self.slot_pointer.slot)
+            self.cb_slot_select(param="1", opt=[""])
 
         self.error_indicate(False)
+
+    def display_init(self):
+        """
+        I2C0:MEMory:WRITE 78,00,0102,1
+        I2C0:MEMory:WRITE 78,00,0c,1
+        I2C0:MEMory:WRITE 78,00,2a,1
+        I2C0:MEMory:WRITE 78,00,7981,1
+        I2C0:MEMory:WRITE 78,00,81ff,1
+        I2C0:MEMory:WRITE 78,00,78,1
+        I2C0:MEMory:WRITE 78,00,2c,1
+        I2C0:MEMory:WRITE 78,00,0102,1
+
+        :return:
+        """
+        self.display.writeto_mem(0x3c, 0x00, b'\x01\x02\x0c\x2a\x79\x81\x81\xff\x78\x2c')
+        self.display_cls()
+        self.display_moveto(0)
+
+    def display_cls(self):
+        """
+        I2C0:MEMory:WRITE 78,00,0102,1
+        """
+
+        self.display.writeto_mem(0x3c, 0x00, b'\x01')
+
+    def display_moveto(self, pos: int):
+        """
+        I2C0:MEMory:WRITE 78,00,85,1
+
+        :param int pos: new cursor position 0-127
+        """
+
+        assert 128 > pos >= 0
+        pos = 0xff & (0x80 | pos)
+        pos = int.to_bytes(pos, 1)
+
+        self.display.writeto_mem(0x3c, 0x00, pos)
+
+    def display_write(self, message: str):
+        """
+        I2C0:MEMory:WRITE 78,40,39,1
+
+        :param str message:
+        """
+
+        self.display.writeto_mem(0x3c, 0x40, message.encode())
 
     def error_indicate(self, error=False):
         pin0.off()
@@ -572,14 +631,18 @@ class RelayMatrixHost(MicroScpiDevice):
             self.cb_pin_pwm_on(None, ["22"])
             time.sleep(0.1)
             self.cb_pin_pwm_off(None, ["22"])
+            self.display_moveto(15)
+            self.display_write("E")
         else:
             pin0.on()
+            self.display_moveto(15)
+            self.display_write(" ")
 
     def error_push(self, error_no):
         super().error_push(error_no)
         self.error_indicate(True)
 
-    def cb_idn(self, param="", opt=None):
+    def cb_idn(self, param: str | None = "", opt=None):
         """<Vendor name>,<Model number>,<Serial number>,<Firmware version>"""
         serial = "".join(f"{d:02x}" for d in machine.unique_id())
 
@@ -589,7 +652,7 @@ class RelayMatrixHost(MicroScpiDevice):
         else:
             self.error_push(E_SYNTAX)
 
-    def cb_rst(self, param="", opt=None):
+    def cb_rst(self, param: str | None = "", opt=None):
         """
         - *RST <No Param>
         """
@@ -623,13 +686,13 @@ class RelayMatrixHost(MicroScpiDevice):
                                              self.i2c_conf[i2c_k].scl, self.i2c_conf[i2c_k].sda)
 
     @staticmethod
-    def cb_version(param="", opt=None):
+    def cb_version(param: str | None = "", opt=None):
         """The command returns a string in the form of “YYYY.V”, where “YYYY” represents
         the year of the version and “V” represents a version for that year (e.g. 1997.0).
         """
         print("2026.12", file=sys.stderr)
 
-    def cb_machine_freq(self, param="", opt=None):
+    def cb_machine_freq(self, param: str | None = "", opt=None):
         """
         - MACHINE:FREQuency[?] num|DEFault|MINimum|MAXimum
 
@@ -673,7 +736,7 @@ class RelayMatrixHost(MicroScpiDevice):
         else:
             self.error_push(E_MISSING_PARAM)
 
-    def cb_system_error(self, param="", opt=None):
+    def cb_system_error(self, param: str | None = "", opt=None):
         """
         - ``SYSTem:ERRor?``
 
@@ -699,7 +762,7 @@ class RelayMatrixHost(MicroScpiDevice):
         else:
             self.error_push(E_SYNTAX)
 
-    def cb_pin_status(self, param="", opt=None):
+    def cb_pin_status(self, param: str | None = "", opt=None):
         """
         - ``PIN?``
 
@@ -723,7 +786,7 @@ class RelayMatrixHost(MicroScpiDevice):
         else:
             self.error_push(E_SYNTAX)
 
-    def cb_pin_val(self, param="", opt=None):
+    def cb_pin_val(self, param: str | None = "", opt=None):
         """
         - PIN[14|15|16|17|18|19|20|21|22|25]:VALue[?] 0|1|OFF|ON|DEFault
         - DEFault is OFF
@@ -763,7 +826,7 @@ class RelayMatrixHost(MicroScpiDevice):
         else:
             self.error_push(E_MISSING_PARAM)
 
-    def cb_pin_mode(self, param="", opt=None):
+    def cb_pin_mode(self, param: str | None = "", opt=None):
         """
         - PIN[14|15|16|17|18|19|20|21|22|25]:MODE[?] INput|OUTput|ODrain|PWM|DEFault
         - DEFault is INput
@@ -813,7 +876,7 @@ class RelayMatrixHost(MicroScpiDevice):
         else:
             self.error_push(E_MISSING_PARAM)
 
-    def cb_pin_on(self, param="", opt=None):
+    def cb_pin_on(self, param: str | None = "", opt=None):
         """
         - PIN[14|15|16|17|18|19|20|21|22|25]:ON
         - PIN[14|15|16|17|18|19|20|21|22|25]:OFF
@@ -833,7 +896,7 @@ class RelayMatrixHost(MicroScpiDevice):
             # print("cb_pin_on", pin_number, param, file=sys.stderr)
             self.cb_pin_val(param="ON", opt=opt)
 
-    def cb_pin_off(self, param="", opt=None):
+    def cb_pin_off(self, param: str | None = "", opt=None):
         """
         - PIN[14|15|16|17|18|19|20|21|22|25]:ON
         - PIN[14|15|16|17|18|19|20|21|22|25]:OFF
@@ -853,7 +916,7 @@ class RelayMatrixHost(MicroScpiDevice):
             # print("cb_pin_off", pin_number, param, file=sys.stderr)
             self.cb_pin_val(param="OFF", opt=opt)
 
-    def cb_pwm_status(self, param="", opt=None):
+    def cb_pwm_status(self, param: str | None = "", opt=None):
         """
         - ``PWM?``
 
@@ -877,7 +940,7 @@ class RelayMatrixHost(MicroScpiDevice):
         else:
             self.error_push(E_SYNTAX)
 
-    def cb_pin_pwm_freq(self, param="", opt=None):
+    def cb_pin_pwm_freq(self, param: str | None = "", opt=None):
         """
         - PWM[14|15|16|17|18|19|20|21|22|25]:FREQuency[?] num|DEFault|MINimum|MAXimum
         - DEFault is 1000 [Hz]
@@ -938,7 +1001,7 @@ class RelayMatrixHost(MicroScpiDevice):
         else:
             self.error_push(E_MISSING_PARAM)
 
-    def cb_pin_pwm_duty(self, param="", opt=None):
+    def cb_pin_pwm_duty(self, param: str | None = "", opt=None):
         """
         - PWM[14|15|16|17|18|19|20|21|22|25]:DUTY[?] num|DEFault|MINimum|MAXimum
         - DEFault is 32768
@@ -1000,7 +1063,7 @@ class RelayMatrixHost(MicroScpiDevice):
         else:
             self.error_push(E_MISSING_PARAM)
 
-    def cb_pin_pwm_on(self, param="", opt=None):
+    def cb_pin_pwm_on(self, param: str | None = "", opt=None):
         """
         - PWM[14|15|16|17|18|19|20|21|22|25]:ON
 
@@ -1026,7 +1089,7 @@ class RelayMatrixHost(MicroScpiDevice):
         elif param != "cb_pin_mode":
             self.error_push(E_SYNTAX)
 
-    def cb_pin_pwm_off(self, param="", opt=None):
+    def cb_pin_pwm_off(self, param: str | None = "", opt=None):
         """
         - PWM[14|15|16|17|18|19|20|21|22|25]:OFF
 
@@ -1051,7 +1114,7 @@ class RelayMatrixHost(MicroScpiDevice):
         else:
             self.error_push(E_MISSING_PARAM)
 
-    def cb_led_status(self, param="", opt=None):
+    def cb_led_status(self, param: str | None = "", opt=None):
         """
         - ``LED?``
 
@@ -1074,7 +1137,7 @@ class RelayMatrixHost(MicroScpiDevice):
         else:
             self.error_push(E_SYNTAX)
 
-    def cb_led_on(self, param="", opt=None):
+    def cb_led_on(self, param: str | None = "", opt=None):
         """
         - LED:ON
 
@@ -1093,7 +1156,7 @@ class RelayMatrixHost(MicroScpiDevice):
             # print("cb_led_on", param, file=sys.stderr)
             self.cb_pin_val(param="ON", opt=opt)
 
-    def cb_led_off(self, param="", opt=None):
+    def cb_led_off(self, param: str | None = "", opt=None):
         """
         - LED:OFF
 
@@ -1112,7 +1175,7 @@ class RelayMatrixHost(MicroScpiDevice):
             # print("cb_led_off", param, file=sys.stderr)
             self.cb_pin_val(param="OFF", opt=opt)
 
-    def cb_led_val(self, param, opt):
+    def cb_led_val(self, param: str | None = "", opt=None):
         """
         - LED:VALue[?] 0|1|OFF|ON
 
@@ -1126,7 +1189,7 @@ class RelayMatrixHost(MicroScpiDevice):
 
         self.cb_pin_val(param, opt)
 
-    def cb_led_pwm_freq(self, param="", opt=None):
+    def cb_led_pwm_freq(self, param: str | None = "", opt=None):
         """
         - LED:PWM:FREQuency[?] num|DEFault|MINimum|MAXimum
         - DEFault is 2000 [Hz]
@@ -1142,7 +1205,7 @@ class RelayMatrixHost(MicroScpiDevice):
 
         self.cb_pin_pwm_freq(param, opt)
 
-    def cb_led_pwm_duty(self, param, opt):
+    def cb_led_pwm_duty(self, param: str | None = "", opt=None):
         """
         - LED:PWM:DUTY[?] num|DEFault|MINimum|MAXimum
         - DEFault is 32768
@@ -1158,7 +1221,7 @@ class RelayMatrixHost(MicroScpiDevice):
 
         self.cb_pin_pwm_duty(param, opt)
 
-    def cb_led_pwm_on(self, param="", opt=None):
+    def cb_led_pwm_on(self, param: str | None = "", opt=None):
         """
         - LED:PWM:ON
 
@@ -1173,7 +1236,7 @@ class RelayMatrixHost(MicroScpiDevice):
 
         self.cb_pin_pwm_on(param, opt)
 
-    def cb_led_pwm_off(self, param="", opt=None):
+    def cb_led_pwm_off(self, param: str | None = "", opt=None):
         """
         - LED:PWM:OFF
 
@@ -1188,7 +1251,7 @@ class RelayMatrixHost(MicroScpiDevice):
 
         self.cb_pin_pwm_off(param, opt)
 
-    def cb_i2c_status(self, param="", opt=None):
+    def cb_i2c_status(self, param: str | None = "", opt=None):
         """
         - ``I2C?``
 
@@ -1210,7 +1273,7 @@ class RelayMatrixHost(MicroScpiDevice):
         else:
             self.error_push(E_MISSING_PARAM)
 
-    def cb_i2c_scan(self, param, opt):
+    def cb_i2c_scan(self, param: str | None = "", opt=None):
         """
         - I2C[01]:SCAN?
 
@@ -1238,7 +1301,7 @@ class RelayMatrixHost(MicroScpiDevice):
         else:
             self.error_push(E_SYNTAX)
 
-    def cb_i2c_freq(self, param, opt):
+    def cb_i2c_freq(self, param: str | None = "", opt=None):
         """
         - I2C[01]:FREQuency[?] num|DEFault|MINimum|MAXimum
         - DEFault is 100_000 [Hz]
@@ -1288,7 +1351,7 @@ class RelayMatrixHost(MicroScpiDevice):
         else:
             self.error_push(E_MISSING_PARAM)
 
-    def cb_i2c_address_bit(self, param, opt):
+    def cb_i2c_address_bit(self, param: str | None = "", opt=None):
         """
         - I2C[01]:ADDRess:BIT[?] 0|1|DEFault
 
@@ -1322,7 +1385,7 @@ class RelayMatrixHost(MicroScpiDevice):
         else:
             self.error_push(E_MISSING_PARAM)
 
-    def cb_i2c_write(self, param, opt):
+    def cb_i2c_write(self, param: str | None = "", opt=None):
         """
         - I2C[01]:WRITE address,buffer,stop
 
@@ -1364,7 +1427,7 @@ class RelayMatrixHost(MicroScpiDevice):
         else:
             self.error_push(E_MISSING_PARAM)
 
-    def cb_i2c_read(self, param, opt):
+    def cb_i2c_read(self, param: str | None = "", opt=None):
         """
         - I2C[01]:READ? address,length,stop
 
@@ -1410,7 +1473,7 @@ class RelayMatrixHost(MicroScpiDevice):
             self.error_push(E_SYNTAX)
             print(BUS_FAIL_CODE, file=self.stdout)
 
-    def cb_i2c_write_memory(self, param, opt):
+    def cb_i2c_write_memory(self, param: str | None = "", opt=None):
         """
         - I2C[01]:MEMory:WRITE address,memaddress,buf,addrsize
 
@@ -1458,7 +1521,7 @@ class RelayMatrixHost(MicroScpiDevice):
         else:
             self.error_push(E_MISSING_PARAM)
 
-    def cb_i2c_read_memory(self, param, opt):
+    def cb_i2c_read_memory(self, param: str | None = "", opt=None):
         """
         - I2C[01]:MEMory:READ? address,memaddress,nbytes,addrsize
 
@@ -1508,7 +1571,7 @@ class RelayMatrixHost(MicroScpiDevice):
             self.error_push(E_SYNTAX)
         print(BUS_FAIL_CODE, file=self.stdout)
 
-    def cb_adc_read(self, param, opt):
+    def cb_adc_read(self, param: str | None = "", opt=None):
         """
         - ADC[01234]:READ?
 
@@ -1528,7 +1591,7 @@ class RelayMatrixHost(MicroScpiDevice):
         else:
             self.error_push(E_SYNTAX)
 
-    def cb_spi_status(self, param="", opt=None):
+    def cb_spi_status(self, param: str | None = "", opt=None):
         """
         - ``SPI?``
 
@@ -1551,7 +1614,7 @@ class RelayMatrixHost(MicroScpiDevice):
         else:
             self.error_push(E_MISSING_PARAM)
 
-    def cb_spi_cs_pol(self, param, opt):
+    def cb_spi_cs_pol(self, param: str | None = "", opt=None):
         """
         - SPI[01]:CSEL:POLarity[?] 0|1|DEFault
 
@@ -1587,7 +1650,7 @@ class RelayMatrixHost(MicroScpiDevice):
         else:
             self.error_push(E_MISSING_PARAM)
 
-    def cb_spi_cs_val(self, param, opt):
+    def cb_spi_cs_val(self, param: str | None = "", opt=None):
         """
         - SPI[01]:CSEL:VALue[?] 0|1|OFF|ON
 
@@ -1616,7 +1679,7 @@ class RelayMatrixHost(MicroScpiDevice):
         else:
             self.error_push(E_MISSING_PARAM)
 
-    def cb_spi_clock_phase(self, param, opt):
+    def cb_spi_clock_phase(self, param: str | None = "", opt=None):
         """
         - SPI[01]:MODE[?] 0|1|2|3|DEFault
 
@@ -1662,7 +1725,7 @@ class RelayMatrixHost(MicroScpiDevice):
         else:
             self.error_push(E_MISSING_PARAM)
 
-    def cb_spi_freq(self, param, opt):
+    def cb_spi_freq(self, param: str | None = "", opt=None):
         """
         - SPI[01]:FREQuency[?] num|DEFault|MINimum|MAXimum
         - DEFault is 1_000_000 [Hz]
@@ -1719,7 +1782,7 @@ class RelayMatrixHost(MicroScpiDevice):
         else:
             self.error_push(E_MISSING_PARAM)
 
-    def cb_spi_tx(self, param, opt):
+    def cb_spi_tx(self, param: str | None = "", opt=None):
         """
         - ``SPI[01]:TRANSfer data,pre_cs,post_cs``
 
@@ -1763,7 +1826,7 @@ class RelayMatrixHost(MicroScpiDevice):
         else:
             self.error_push(E_MISSING_PARAM)
 
-    def cb_spi_write(self, param, opt):
+    def cb_spi_write(self, param: str | None = "", opt=None):
         """
         - ``SPI[01]:WRITE data,pre_cs,post_cs``
 
@@ -1800,7 +1863,7 @@ class RelayMatrixHost(MicroScpiDevice):
         else:
             self.error_push(E_MISSING_PARAM)
 
-    def cb_spi_read(self, param, opt):
+    def cb_spi_read(self, param: str | None = "", opt=None):
         """
         - ``SPI[01]:READ? length,mask,pre_cs,post_cs``
 
@@ -1843,7 +1906,7 @@ class RelayMatrixHost(MicroScpiDevice):
         else:
             self.error_push(E_MISSING_PARAM)
 
-    def cb_slot_status(self, param, opt):
+    def cb_slot_status(self, param: str | None = "", opt=None):
         """
         - ``SLOT?``
         >>> "NA,1,0,0,NA,0,0,0"
@@ -1869,7 +1932,7 @@ class RelayMatrixHost(MicroScpiDevice):
         else:
             self.error_push(E_SYNTAX)
 
-    def cb_slot_select(self, param, opt):
+    def cb_slot_select(self, param: str | None = "", opt=None):
         """
         - ``SLOT:SELect [1-8]``
         - ``SLOT:SELect? [1-8]``
@@ -1882,24 +1945,33 @@ class RelayMatrixHost(MicroScpiDevice):
         if param is not None:
             slot = int(param)
             if 8 >= slot >= 1:
-                card = self.cards[slot - 1]
+                slot = slot - 1
+                card = self.cards[slot]
                 if card is not None:
                     if query:
-                        print("cb_slot_select", "Query", slot, file=sys.stderr)
-                        print("1" if card.slot == slot else "0", file=self.stdout)
+                        # print("cb_slot_select", "Query", card.slot, self.slot_pointer.slot, file=sys.stderr)
+                        print("1" if card.slot == self.slot_pointer.slot else "0", file=self.stdout)
                     else:
-                        print("cb_slot_select", slot, file=sys.stderr)
+                        # print("cb_slot_select", slot, file=sys.stderr)
                         self.slot_pointer = card
+                        self.display_moveto(5)
+                        for slot in self.cards:
+                            if slot is None:
+                                self.display_write("x")
+                            elif slot.slot == self.slot_pointer.slot:
+                                self.display_write(f"[{self.slot_pointer.slot + 1}]")
+                            else:
+                                self.display_write(f"{slot.slot + 1}")
                 else:
-                    print(f"card not found in slot #{slot}", file=sys.stderr)
+                    # print(f"card not found in slot #{slot}", file=sys.stderr)
                     self.error_push(E_SYNTAX)
             else:
                 self.error_push(E_INVALID_PARAMETER)
         else:
             self.error_push(E_SYNTAX)
 
-    def channel_parser(self, param="(@101)") -> list[CrossBars] | int:
-        print("channel parser")
+    def channel_parser(self, param: str | None = "(@101)") -> list[CrossBars] | int:
+        # print("channel parser", file=sys.stderr)
 
         param = param.strip()
         crossbars = []  # type: list[CrossBars]
@@ -1917,7 +1989,7 @@ class RelayMatrixHost(MicroScpiDevice):
                 if rs is None:
                     break
                 else:
-                    print(rs.groups())
+                    # print(rs.groups(), file=sys.stderr)
                     crossbar = CrossBars(*rs.groups())
                     crossbar = crossbar.update()
                     if not isinstance(crossbar, CrossBars):
@@ -1927,7 +1999,7 @@ class RelayMatrixHost(MicroScpiDevice):
                     self.relay_counter += 1
             return crossbars
 
-    def cb_relay_close(self, param, opt):
+    def cb_relay_close(self, param: str | None = "", opt=None):
         """
         - ``ROUTe:CLOSe (@101, 205:308)``
         - ``ROUTe:CLOSe? (@<ch_list>)``
@@ -1938,31 +2010,32 @@ class RelayMatrixHost(MicroScpiDevice):
         if param is None:
             self.error_push(E_MISSING_PARAM)
         else:
-            if query:
-                print("cb_relay_close", "Query", param)
-            else:
-                print("cb_relay_close", param)
+            # if query:
+            #     print("cb_relay_close", "Query", param, file=sys.stderr)
+            # else:
+            #     print("cb_relay_close", param, file=sys.stderr)
 
             param = param.strip()
             crossbars = self.channel_parser(param)  # type: list[CrossBars]
             card = self.slot_pointer
+            # print(card.slot, file=sys.stderr)
             if isinstance(crossbars, list):
                 stat = []
                 for crossbar in crossbars:
                     for cross in crossbar.range:
-                        print("cb_relay_close", cross)
+                        # print("cb_relay_close", cross, file=sys.stderr)
                         if query:
                             stat.append(str(card.query(cross)))
                         else:
                             card.connect(cross)
-                    else:
-                        print("Close:", "?" if query is True else "-", crossbar.range)
+                    # print("Close:", "?" if query is True else "-", crossbar.range, file=sys.stderr)
                 else:
-                    print(f"{",".join(stat)}")
+                    if query:
+                        print(f"{",".join(stat)}")
             else:
                 self.error_push(crossbars)
 
-    def cb_relay_open(self, param, opt):
+    def cb_relay_open(self, param: str | None = "", opt=None):
         """
         - ``ROUTe:OPEN (@101, 205:308)``
         - ``ROUTe:OPEN? (@<ch_list>)``
@@ -1973,10 +2046,10 @@ class RelayMatrixHost(MicroScpiDevice):
         if param is None:
             self.error_push(E_MISSING_PARAM)
         else:
-            if query:
-                print("cb_relay_open", "Query", param)
-            else:
-                print("cb_relay_open", param)
+            # if query:
+            #     print("cb_relay_open", "Query", param, file=sys.stderr)
+            # else:
+            #     print("cb_relay_open", param, file=sys.stderr)
 
             param = param.strip()
             crossbars = self.channel_parser(param)  # type: list[CrossBars]
@@ -1985,14 +2058,14 @@ class RelayMatrixHost(MicroScpiDevice):
                 stat = []
                 for crossbar in crossbars:
                     for cross in crossbar.range:
-                        print("cb_relay_open", cross)
+                        # print("cb_relay_open", cross)
                         if query:
                             stat.append(str(1 ^ card.query(cross)))
                         else:
                             card.disconnect(cross)
-                    else:
-                        print("Open:", "?" if query is True else "-", crossbar.range)
+                    # print("Open:", "?" if query is True else "-", crossbar.range, file=sys.stderr)
                 else:
-                    print(f"{",".join(stat)}")
+                    if query:
+                        print(f"{",".join(stat)}")
             else:
                 self.error_push(crossbars)
